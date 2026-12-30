@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Jellyfin op tv</title>
+<link rel="icon" href="remote/icoon.png">
+<style>
+:root{color-scheme:dark}
+html,body{height:100%;margin:0;overflow:hidden;background:#11161c;color:#eef2f6;font:22px/1.5 system-ui,sans-serif}
+main{height:100%;display:grid;place-content:center;justify-items:center;gap:28px;padding:24px;box-sizing:border-box;text-align:center}
+[hidden]{display:none!important}
+h1{font-size:44px;line-height:1.2;margin:0}
+p{margin:0;color:#a3afbc}b{color:#eef2f6;font-size:28px;overflow-wrap:anywhere}
+button{font:600 30px system-ui,sans-serif;color:#1d1503;background:#f2b84b;border:0;border-radius:16px;padding:20px 72px;cursor:pointer}
+button:active{background:#d99f34}:focus-visible{outline:4px solid #eef2f6;outline-offset:4px}
+iframe{position:fixed;inset:0;width:100%;height:100%;border:0;background:#000}
+</style>
+</head>
+<body>
+<main id="start">
+  <h1>Jellyfin op tv</h1>
+  <button id="go" autofocus>Start</button>
+  <p>Bedien hem daarna met je telefoon via<br><b id="adres"></b></p>
+</main>
+<script>
+// Waarom een startknop en een frame? Een browser staat volledig scherm en afspelen met geluid
+// pas toe na een klik. Die klik blijft gelden zolang deze buitenste pagina open blijft.
+const ROOT = new URL(location.pathname.replace(/tv\/?$/i, ''), location.origin);
+document.getElementById('adres').textContent = ROOT.host + ROOT.pathname + 'remote';
+let frame;
+
+// Jellyfin leest de weergavemodus één keer, bij het laden. Zet hem daar kort voor op tv en daarna
+// terug, zodat de gewone webclient in deze browser zijn eigen weergave houdt.
+function tvWeergave() {
+  try {
+    const oud = localStorage.getItem('layout');
+    if (oud === 'tv') return;
+    localStorage.setItem('layout', 'tv');
+    const tot = Date.now() + 30000, t = setInterval(() => {
+      if (!frame.contentDocument?.documentElement.classList.contains('layout-tv') && Date.now() < tot) return;
+      clearInterval(t);
+      oud == null ? localStorage.removeItem('layout') : localStorage.setItem('layout', oud);
+    }, 100);
+  } catch {}
+}
+
+// Houd het scherm wakker. Dit kan alleen als Jellyfin via https geopend is.
+const wakker = () => { if (!document.hidden) navigator.wakeLock?.request('screen').catch(() => {}) };
+
+document.getElementById('go').onclick = () => {
+  document.documentElement.requestFullscreen?.().catch(() => {});
+  document.getElementById('start').hidden = true;
+  frame = document.createElement('iframe');
+  frame.title = 'Jellyfin';
+  frame.allow = 'autoplay; fullscreen; picture-in-picture';
+  frame.onload = () => { frame.contentWindow.addEventListener('pagehide', tvWeergave); frame.contentWindow.focus() };
+  tvWeergave();
+  frame.src = new URL('web/', ROOT);
+  document.body.append(frame);
+  wakker(); document.addEventListener('visibilitychange', wakker);
+};
+</script>
+</body>
+</html>

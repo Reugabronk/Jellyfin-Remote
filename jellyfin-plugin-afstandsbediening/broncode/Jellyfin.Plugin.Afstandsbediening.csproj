@@ -1,0 +1,25 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <RootNamespace>Jellyfin.Plugin.Afstandsbediening</RootNamespace>
+    <Version>1.0.0.0</Version>
+    <Nullable>enable</Nullable>
+    <DebugType>none</DebugType>
+    <GenerateDependencyFile>false</GenerateDependencyFile>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <FrameworkReference Include="Microsoft.AspNetCore.App" />
+    <EmbeddedResource Include="web/*" LogicalName="%(Filename)%(Extension)" />
+  </ItemGroup>
+
+  <!-- Bouwt tegen Jellyfin 12.0, zodat de plug-in op elke 12.x laadt. -->
+  <ItemGroup Condition="'$(JellyfinDlls)' == ''">
+    <PackageReference Include="Jellyfin.Controller" Version="12.0.0" ExcludeAssets="runtime" />
+  </ItemGroup>
+  <ItemGroup Condition="'$(JellyfinDlls)' != ''">
+    <Reference Include="$(JellyfinDlls)/*.dll" Private="false" />
+  </ItemGroup>
+
+</Project>

@@ -1,0 +1,16 @@
+{
+  "category": "General",
+  "changelog": "Eerste versie",
+  "description": "Bedien Jellyfin op je laptop of tv met je telefoon. Open /remote op je telefoon en /tv op je laptop.",
+  "guid": "7c1f5b0e-3a52-4d0b-9a7e-5f2d8c64e1b9",
+  "name": "Afstandsbediening",
+  "overview": "Je telefoon als afstandsbediening",
+  "owner": "Zelfgemaakt",
+  "targetAbi": "12.0.0.0",
+  "timestamp": "2026-12-29T00:00:00Z",
+  "version": "1.0.0.0",
+  "status": "Active",
+  "autoUpdate": false,
+  "imagePath": "plugin.png",
+  "assemblies": ["Jellyfin.Plugin.Afstandsbediening.dll"]
+}

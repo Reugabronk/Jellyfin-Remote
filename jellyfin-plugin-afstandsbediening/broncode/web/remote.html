@@ -1,0 +1,321 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#11161c">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Afstandsbediening">
+<title>Afstandsbediening</title>
+<link rel="icon" href="remote/icoon.png">
+<link rel="apple-touch-icon" href="remote/icoon.png">
+<style>
+:root{color-scheme:dark;--bg:#11161c;--card:#1c232c;--key:#28313c;--line:#364250;--text:#eef2f6;--dim:#a3afbc;--acc:#f2b84b;--ink:#1d1503}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--text);font:16px/1.4 system-ui,sans-serif;touch-action:manipulation}
+main{max-width:460px;margin:auto;padding:calc(12px + env(safe-area-inset-top)) 16px calc(90px + env(safe-area-inset-bottom))}
+button,input,select{font:inherit;color:inherit;border:0;border-radius:12px;background:var(--key);min-height:48px;padding:0 14px}
+button{cursor:pointer;user-select:none;-webkit-user-select:none}
+button:active{background:var(--line)}
+:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+input,select{width:100%;border:1px solid var(--line)}
+select{-webkit-appearance:none;appearance:none;padding-right:38px;text-overflow:ellipsis;background:var(--key) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23a3afbc' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E") no-repeat right 12px center/18px}
+svg{width:26px;height:26px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;display:block;margin:auto;pointer-events:none}
+.main{background:var(--acc);color:var(--ink);font-weight:600}.main:active{background:#d99f34}
+.stack{display:grid;gap:12px}.dim{color:var(--dim);font-size:14px}
+label{display:grid;gap:4px;font-size:14px;color:var(--dim)}label>*{color:var(--text);font-size:16px}
+h1{font-size:24px;margin:24px 0 4px}h2{font-size:17px;margin:20px 0 8px}
+#now{display:flex;gap:14px;margin:16px 0;align-items:center;min-height:120px}
+#now img{width:80px;height:120px;object-fit:cover;border-radius:8px;background:var(--card)}
+#title{font-size:19px;font-weight:600;overflow-wrap:anywhere}
+input[type=range]{padding:0;border:0;background:none;accent-color:var(--acc);min-height:36px}
+.time{display:flex;justify-content:space-between;font-size:14px;color:var(--dim);font-variant-numeric:tabular-nums}
+.row{display:grid;grid-template-columns:repeat(5,1fr);gap:8px;margin-top:10px}.row button{padding:0;min-height:56px;font-size:14px}
+.pad{display:grid;grid-template-columns:repeat(3,76px);gap:8px;justify-content:center;margin:20px 0}
+.pad button{height:66px;padding:0;font-size:14px}
+.vol{display:grid;grid-template-columns:52px 1fr;gap:12px;align-items:center;margin-top:10px}.vol button{padding:0}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:10px}
+.item{display:flex;gap:12px;align-items:center;width:100%;text-align:left;background:var(--card);padding:8px;margin-bottom:8px}
+.item img{width:46px;height:69px;object-fit:cover;border-radius:6px;background:var(--key);flex:none}
+.item b{display:block;font-weight:600;overflow-wrap:anywhere}
+nav{position:fixed;bottom:0;left:0;right:0;background:var(--card);padding:8px 16px calc(8px + env(safe-area-inset-bottom));display:flex;gap:8px;justify-content:center}
+nav button{flex:1;max-width:220px;background:none}nav [aria-current=true]{background:var(--key);color:var(--acc);font-weight:600}
+#msg{position:fixed;left:16px;right:16px;bottom:calc(80px + env(safe-area-inset-bottom));max-width:428px;margin:auto;background:#5b2525;padding:12px 14px;border-radius:12px}
+#hint{background:#4a3a14;padding:12px 14px;border-radius:12px;margin:12px 0}
+summary{min-height:44px;display:flex;align-items:center;cursor:pointer;text-decoration:underline}details p{margin:0 0 16px}b{overflow-wrap:anywhere}
+#code{font-size:36px;font-weight:700;letter-spacing:.12em;text-align:center}
+</style>
+</head>
+<body>
+<main>
+<section id="login" hidden>
+  <h1>Afstandsbediening</h1>
+  <p class="dim">Log in met hetzelfde Jellyfin-account als op je laptop.</p>
+  <form id="form" class="stack">
+    <label>Gebruikersnaam<input id="user" autocomplete="username" autocapitalize="none" required></label>
+    <label>Wachtwoord<input id="pw" type="password" autocomplete="current-password"></label>
+    <button class="main">Inloggen</button>
+    <button type="button" id="qc">Inloggen met Quick Connect</button>
+  </form>
+  <div id="qcbox" hidden><p>Vul deze code in bij Quick Connect in Jellyfin op je laptop:</p><div id="code"></div></div>
+</section>
+
+<section id="remote" hidden>
+  <label>Apparaat<select id="device"></select></label>
+  <p id="none" class="dim" hidden>Geen speler gevonden. Open op je laptop <b class="tv"></b>, klik op Start en log in met dit account.</p>
+  <div id="controls">
+    <div id="now"><img id="art" alt="" hidden><div><div id="title"></div><div id="sub" class="dim"></div></div></div>
+    <p id="hint" role="status" hidden>Blijft de film op pauze staan? De browser op je laptop houdt automatisch afspelen tegen. Klik daar één keer in het Jellyfin-venster en druk dan hier op afspelen. Via <b class="tv"></b> is dat niet nodig.</p>
+    <div id="playing">
+      <input type="range" id="seek" min="0" max="1000" value="0" aria-label="Positie">
+      <div class="time"><span id="pos"></span><span id="dur"></span></div>
+      <div class="row">
+        <button data-jump="-10" aria-label="10 seconden terug">−10 s</button>
+        <button data-play="PreviousTrack" aria-label="Vorige"><svg viewBox="0 0 24 24"><path d="M19 5 9 12l10 7zM5 5v14"/></svg></button>
+        <button data-play="PlayPause" class="main" id="pp" aria-label="Afspelen of pauzeren"><svg viewBox="0 0 24 24"><path id="ppi" d=""/></svg></button>
+        <button data-play="NextTrack" aria-label="Volgende"><svg viewBox="0 0 24 24"><path d="m5 5 10 7-10 7zM19 5v14"/></svg></button>
+        <button data-jump="30" aria-label="30 seconden vooruit">+30 s</button>
+      </div>
+      <div class="two">
+        <label>Ondertiteling<select id="subs"></select></label>
+        <label>Audio<select id="audio"></select></label>
+      </div>
+      <button data-play="Stop" style="width:100%;margin-top:10px">Stop</button>
+    </div>
+    <div class="vol" id="volrow">
+      <button data-cmd="ToggleMute" id="mute" aria-label="Dempen"><svg viewBox="0 0 24 24"><path id="mutei" d=""/></svg></button>
+      <input type="range" id="vol" min="0" max="100" aria-label="Volume">
+    </div>
+    <div class="pad">
+      <button data-cmd="Back">Terug</button>
+      <button data-cmd="MoveUp" aria-label="Omhoog"><svg viewBox="0 0 24 24"><path d="m5 15 7-7 7 7"/></svg></button>
+      <button data-cmd="GoHome">Home</button>
+      <button data-cmd="MoveLeft" aria-label="Links"><svg viewBox="0 0 24 24"><path d="m15 5-7 7 7 7"/></svg></button>
+      <button data-cmd="Select" class="main">OK</button>
+      <button data-cmd="MoveRight" aria-label="Rechts"><svg viewBox="0 0 24 24"><path d="m9 5 7 7-7 7"/></svg></button>
+      <span></span>
+      <button data-cmd="MoveDown" aria-label="Omlaag"><svg viewBox="0 0 24 24"><path d="m5 9 7 7 7-7"/></svg></button>
+    </div>
+    <details id="tvtip" class="dim"><summary>Doen de pijltjes niets?</summary><p>Open Jellyfin op je laptop via <b class="tv"></b>. Dan staat het in de tv-weergave.</p></details>
+  </div>
+  <button id="logout" style="width:100%">Uitloggen</button>
+</section>
+
+<section id="library" hidden>
+  <label>Zoek een film of serie<input id="q" type="search" autocomplete="off" enterkeyhint="search"></label>
+  <h2 id="listname"></h2>
+  <button id="up" hidden style="margin-bottom:8px">Terug naar resultaten</button>
+  <div id="list"></div>
+</section>
+</main>
+<nav id="nav" hidden><button data-tab="remote">Bediening</button><button data-tab="library">Films en series</button></nav>
+<div id="msg" role="alert" hidden></div>
+
+<script>
+// Deze pagina staat op <Jellyfin>/remote, dus de API staat er één niveau boven.
+const ROOT = new URL(location.pathname.replace(/remote\/?$/i, ''), location.origin);
+const $ = id => document.getElementById(id);
+const TICKS = 1e7;
+const store = {
+  get(k){ try { return localStorage.getItem('remote.' + k) } catch { return null } },
+  set(k,v){ try { v == null ? localStorage.removeItem('remote.' + k) : localStorage.setItem('remote.' + k, v) } catch {} }
+};
+// Geen crypto.randomUUID: die bestaat niet op een gewone http-pagina.
+let deviceId = store.get('deviceId');
+if (!deviceId) { deviceId = 'remote-' + Math.random().toString(36).slice(2) + Date.now().toString(36); store.set('deviceId', deviceId) }
+let token = store.get('token'), userId = store.get('userId'), chosen = store.get('player');
+// held: keuze die de laptop nog niet bevestigd heeft. started: film die net vanaf hier gestart is. want: we verwachten dat hij gaat spelen.
+const held = {};
+let shown = null, started = null, want = null, lastItem = null;
+let session = null, dragSeek = false, holdVol = 0, holdSeek = 0, lastList = null, searchNo = 0, qcTimer, pollNo = 0;
+
+async function api(path, {method='GET', query, body} = {}) {
+  const url = new URL(path.slice(1), ROOT);
+  for (const [k,v] of Object.entries(query || {})) if (v != null) url.searchParams.set(k, v);
+  const auth = `MediaBrowser Client="Afstandsbediening", Device="Telefoon", DeviceId="${deviceId}", Version="1.0.0"` + (token ? `, Token="${token}"` : '');
+  const r = await fetch(url, {method, headers:{Authorization:auth, ...(body ? {'Content-Type':'application/json'} : {})}, body: body && JSON.stringify(body)});
+  if (r.status === 401 && token) { signOut(); throw new Error('Je sessie is verlopen. Log opnieuw in.') }
+  if (!r.ok) { const e = new Error(r.status === 403 ? 'Je account mag dit apparaat niet bedienen.' : r.status > 501 && r.status < 505 ? 'Jellyfin is even niet bereikbaar.' : 'Jellyfin gaf fout ' + r.status + '.'); e.status = r.status; throw e }
+  const t = await r.text();
+  return t ? JSON.parse(t) : null;
+}
+let msgTimer;
+function fail(e) {
+  $('msg').textContent = e instanceof TypeError ? 'Geen verbinding met de server.' : e.message;
+  $('msg').hidden = false; clearTimeout(msgTimer); msgTimer = setTimeout(() => $('msg').hidden = true, 4000);
+}
+
+/* Inloggen */
+function signedIn(r) {
+  token = r.AccessToken; userId = r.User.Id; store.set('token', token); store.set('userId', userId);
+  clearInterval(qcTimer); $('msg').hidden = $('qcbox').hidden = true; $('pw').value = ''; show('remote'); poll();
+}
+function signOut() { token = userId = null; store.set('token'); store.set('userId'); session = started = want = null; show('login') }
+$('form').onsubmit = async e => {
+  e.preventDefault();
+  try { signedIn(await api('/Users/AuthenticateByName', {method:'POST', body:{Username:$('user').value.trim(), Pw:$('pw').value}})) }
+  catch (x) { fail(x.status === 401 ? new Error('Gebruikersnaam of wachtwoord klopt niet.') : x) }
+};
+$('qc').onclick = async () => {
+  clearInterval(qcTimer);
+  try {
+    const q = await api('/QuickConnect/Initiate', {method:'POST'});
+    $('code').textContent = q.Code; $('qcbox').hidden = false;
+    let busy = false;
+    qcTimer = setInterval(async () => {
+      if (busy) return; busy = true;
+      try {
+        const s = await api('/QuickConnect/Connect', {query:{secret:q.Secret}});
+        if (s.Authenticated) { clearInterval(qcTimer); signedIn(await api('/Users/AuthenticateWithQuickConnect', {method:'POST', body:{Secret:q.Secret}})) }
+      } catch (x) { clearInterval(qcTimer); $('qcbox').hidden = true; fail(x) }
+      busy = false;
+    }, 2000);
+  } catch (x) { fail(x.status === 401 ? new Error('Quick Connect staat uit op je server.') : x) }
+};
+$('logout').onclick = () => { api('/Sessions/Logout', {method:'POST'}).catch(() => {}); signOut() };
+
+/* Schermen */
+function show(tab) {
+  for (const s of ['login','remote','library']) $(s).hidden = s !== tab;
+  $('nav').hidden = tab === 'login';
+  document.querySelectorAll('[data-tab]').forEach(b => b.setAttribute('aria-current', b.dataset.tab === tab));
+  if (tab === 'library' && !$('q').value) resume();
+  scrollTo(0,0);
+}
+document.querySelectorAll('[data-tab]').forEach(b => b.onclick = () => show(b.dataset.tab));
+
+/* Status */
+const clock = t => { const s = Math.max(0, Math.floor(t / TICKS)), p = n => String(n).padStart(2,'0'), h = Math.floor(s/3600); return (h ? h + ':' + p(Math.floor(s%3600/60)) : Math.floor(s/60)) + ':' + p(s%60) };
+const name = i => i.Type === 'Episode' ? i.SeriesName : i.Name;
+const detail = i => i.Type === 'Episode' ? `S${i.ParentIndexNumber ?? '?'} A${i.IndexNumber ?? '?'} · ${i.Name}` : i.Type === 'Series' ? 'Serie' + (i.ProductionYear ? ' · ' + i.ProductionYear : '') : String(i.ProductionYear ?? '');
+const art = i => { const id = i.SeriesId || i.Id; return new URL(`Items/${id}/Images/Primary?maxHeight=240&quality=90`, ROOT).href };
+function options(sel, list, value) {
+  const sig = JSON.stringify(list);
+  if (sel.dataset.sig !== sig) { sel.replaceChildren(...list.map(([v,t]) => new Option(t, v))); sel.dataset.sig = sig }
+  const h = held[sel.id];
+  if (h && (h.v === String(value) || Date.now() > h.t)) delete held[sel.id];
+  if (document.activeElement !== sel) sel.value = held[sel.id]?.v ?? String(value);
+}
+async function poll() {
+  if (!token || document.hidden) return;
+  const no = ++pollNo;
+  try {
+    const all = await api('/Sessions', {query:{controllableByUserId:userId}});
+    if (no !== pollNo) return;
+    const list = all.filter(s => s.DeviceId !== deviceId && s.SupportsRemoteControl);
+    // Onthoud het apparaat, niet de sessie: een sessie-id kan na herladen veranderen.
+    session = list.find(s => s.DeviceId === chosen) || list.find(s => s.NowPlayingItem) || list[0] || null;
+    options($('device'), list.map(s => [s.DeviceId, `${s.DeviceName} (${s.Client})`]), session?.DeviceId);
+    draw();
+  } catch (x) { if (no === pollNo && token) fail(x) }
+}
+function draw() {
+  $('none').hidden = !!session; $('controls').hidden = !session; $('device').parentElement.hidden = !session;
+  if (!session) return;
+  let i = session.NowPlayingItem, p = session.PlayState || {}, starting = false;
+  // Bij het wisselen van film meldt de server soms zo'n 10 seconden dat er niets speelt.
+  if (started) {
+    if (Date.now() > started.t) started = null;
+    else if (i && i.Id === started.item.Id) { started.seen = Date.now(); started.item = i; started.p = p }
+    else if (started.seen && i) started = null;
+    else if (started.seen) { p = {...started.p, PositionTicks: (started.p.PositionTicks || 0) + (started.p.IsPaused ? 0 : (Date.now() - started.seen) * 1e4)}; i = started.item }
+    else { i = started.item; starting = true }
+  }
+  if (i && !starting && i.Id !== lastItem) { lastItem = i.Id; delete held.subs; delete held.audio }
+  if (i && !starting && !p.IsPaused) want = null;
+  $('hint').hidden = !(want && i && !starting && p.IsPaused && Date.now() > want);
+  shown = i && !starting ? {i, p} : null;
+  $('playing').hidden = $('volrow').hidden = !shown; $('tvtip').hidden = !!i;
+  $('title').textContent = i ? name(i) : 'Er speelt niets';
+  $('sub').textContent = starting ? 'Wordt gestart op ' + session.DeviceName + '…' : i ? detail(i) : 'Kies iets bij Films en series, of blader met de pijltjes.';
+  $('art').hidden = !i || $('art').dataset.bad === art(i);
+  if (i && $('art').src !== art(i)) $('art').src = art(i);
+  if (shown) {
+    const pos = p.PositionTicks || 0, dur = i.RunTimeTicks || 0;
+    if (!dragSeek && Date.now() > holdSeek) { $('seek').value = dur ? pos / dur * 1000 : 0; $('pos').textContent = clock(pos) }
+    $('seek').disabled = !dur; $('dur').textContent = clock(dur);
+    $('ppi').setAttribute('d', p.IsPaused ? 'M7 4v16l13-8z' : 'M8 5v14M16 5v14');
+    const st = i.MediaStreams || [], opt = t => st.filter(s => s.Type === t).map(s => [s.Index, s.DisplayTitle || s.Language || t + ' ' + s.Index]);
+    options($('subs'), [[-1,'Uit'], ...opt('Subtitle')], p.SubtitleStreamIndex ?? -1);
+    options($('audio'), opt('Audio'), p.AudioStreamIndex ?? '');
+  }
+  if (Date.now() > holdVol) $('vol').value = p.VolumeLevel ?? 100;
+  $('mutei').setAttribute('d', 'M4 9v6h4l5 4V5L8 9z' + (p.IsMuted ? 'M17 9l5 6M22 9l-5 6' : 'M17 9a4 4 0 0 1 0 6'));
+}
+$('art').onerror = () => { $('art').hidden = true; $('art').dataset.bad = $('art').src };
+$('device').onchange = e => { chosen = e.target.value; store.set('player', chosen); e.target.blur(); poll() };
+
+/* Opdrachten */
+async function send(path, opts) {
+  if (!session) return fail(new Error('Open eerst Jellyfin op je laptop.'));
+  try { await api(`/Sessions/${session.Id}${path}`, {method:'POST', ...opts}); setTimeout(poll, 400); return true } catch (x) { fail(x) }
+}
+const command = (Name, Arguments) => send('/Command', {body:{Name, Arguments}});
+function seekTo(t) {
+  const dur = shown?.i.RunTimeTicks || 0;
+  t = Math.round(Math.min(Math.max(0, t), dur ? dur - TICKS : t));
+  if (shown) shown.p.PositionTicks = t;
+  if (started?.p) { started.p.PositionTicks = t; started.seen = Date.now() }
+  holdSeek = Date.now() + 1500;
+  $('pos').textContent = clock(t); if (dur) $('seek').value = t / dur * 1000;
+  send('/Playing/Seek', {query:{seekPositionTicks:t}});
+}
+document.querySelectorAll('[data-cmd]').forEach(b => b.onclick = () => {
+  navigator.vibrate?.(10);
+  if (b.dataset.cmd === 'Back' || b.dataset.cmd === 'GoHome') started = null;
+  send('/Command/' + b.dataset.cmd);
+});
+document.querySelectorAll('[data-play]').forEach(b => b.onclick = () => {
+  navigator.vibrate?.(10);
+  if (b.dataset.play === 'PlayPause') want = shown?.p.IsPaused ? Date.now() + 3000 : null; else started = want = null;
+  send('/Playing/' + b.dataset.play);
+});
+document.querySelectorAll('[data-jump]').forEach(b => b.onclick = () => shown && seekTo((shown.p.PositionTicks || 0) + b.dataset.jump * TICKS));
+const fromBar = () => $('seek').value / 1000 * (shown?.i.RunTimeTicks || 0);
+$('seek').oninput = () => { dragSeek = true; $('pos').textContent = clock(fromBar()) };
+$('seek').onchange = () => { dragSeek = false; seekTo(fromBar()) };
+$('vol').oninput = () => holdVol = Date.now() + 2000;
+$('vol').onchange = e => command('SetVolume', {Volume:e.target.value});
+// De laptop meldt een nieuwe keuze pas na zo'n 10 seconden; laat die hier zolang staan.
+const choose = name => e => { held[e.target.id] = {v:e.target.value, t:Date.now() + 15000}; command(name, {Index:e.target.value}); e.target.blur() };
+$('subs').onchange = choose('SetSubtitleStreamIndex');
+$('audio').onchange = choose('SetAudioStreamIndex');
+
+/* Bibliotheek */
+function render(title, items, empty) {
+  $('listname').textContent = title;
+  $('list').replaceChildren(...items.map(i => {
+    const b = document.createElement('button'), im = new Image(), d = document.createElement('div'), n = document.createElement('b'), s = document.createElement('span');
+    b.className = 'item'; im.loading = 'lazy'; im.alt = ''; im.onerror = () => im.style.visibility = 'hidden'; im.src = art(i);
+    n.textContent = name(i); s.className = 'dim'; s.textContent = detail(i);
+    d.append(n, s); b.append(im, d); b.onclick = () => i.Type === 'Series' ? episodes(i) : play(i); return b;
+  }));
+  if (!items.length) $('list').textContent = empty;
+}
+async function load(title, path, query, empty) {
+  const no = ++searchNo;
+  try { const r = await api(path, {query:{userId, ...query}}); if (no === searchNo) { render(title, r.Items, empty); return r.Items } } catch (x) { fail(x) }
+}
+async function resume() { $('up').hidden = true; await load('Verder kijken', '/UserItems/Resume', {limit:20, mediaTypes:'Video'}, 'Je hebt niets openstaan. Zoek hierboven iets om te starten.') }
+async function search() {
+  const q = $('q').value.trim(); $('up').hidden = true;
+  if (!q) return resume();
+  lastList = await load('Resultaten', '/Items', {searchTerm:q, recursive:true, includeItemTypes:'Movie,Series', limit:30}, 'Niets gevonden.');
+}
+async function episodes(s) { if (await load(s.Name, `/Shows/${s.Id}/Episodes`, {}, 'Geen afleveringen gevonden.')) { $('up').hidden = false; scrollTo(0,0) } }
+$('up').onclick = () => { $('up').hidden = true; if (lastList) render('Resultaten', lastList, 'Niets gevonden.') };
+let typing; $('q').oninput = () => { clearTimeout(typing); typing = setTimeout(search, 350) };
+async function play(i) {
+  if (!await send('/Playing', {query:{playCommand:'PlayNow', itemIds:i.Id, startPositionTicks:i.UserData?.PlaybackPositionTicks || 0}})) return;
+  started = {item:i, t:Date.now() + 20000}; want = Date.now() + 6000; show('remote'); draw();
+}
+
+document.querySelectorAll('.tv').forEach(b => b.textContent = ROOT.host + ROOT.pathname + 'tv');
+show(token ? 'remote' : 'login'); poll();
+setInterval(poll, 1500);
+document.addEventListener('visibilitychange', poll);
+</script>
+</body>
+</html>
