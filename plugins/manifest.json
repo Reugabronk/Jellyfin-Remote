@@ -3,11 +3,19 @@
     "category": "General",
     "guid": "7c1f5b0e-3a52-4d0b-9a7e-5f2d8c64e1b9",
     "name": "Afstandsbediening",
-    "description": "Bedien Jellyfin op je laptop of tv met je telefoon. Open /remote op je telefoon en /tv op je laptop.",
+    "description": "Bedien Jellyfin op je tv of laptop vanuit de Jellyfin-app op je telefoon.",
     "overview": "Je telefoon als afstandsbediening",
     "owner": "Reugabronk",
     "imageUrl": "https://raw.githubusercontent.com/Reugabronk/Jellyfin-Remote/main/plugins/plugin.png",
     "versions": [
+      {
+        "version": "1.1.0.0",
+        "changelog": "Afstandsbediening in de Jellyfin-app, zonder aparte adressen. Op de tv draait gewoon Jellyfin.",
+        "targetAbi": "12.0.0.0",
+        "sourceUrl": "https://raw.githubusercontent.com/Reugabronk/Jellyfin-Remote/main/plugins/afstandsbediening_1.1.0.0.zip",
+        "checksum": "c0a1985519377271ba8ccac227ecc215",
+        "timestamp": "2026-12-30T12:00:00Z"
+      },
       {
         "version": "1.0.0.0",
         "changelog": "Eerste versie",
